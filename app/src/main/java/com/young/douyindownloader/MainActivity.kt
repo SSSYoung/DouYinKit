@@ -54,6 +54,9 @@ class MainActivity : AppCompatActivity() {
         
         setupViews()
         observeViewModel()
+        
+        // 临时：添加跳转到工具页面的按钮（用于调试UI）
+        // 可以在布局文件中添加一个按钮，或者使用FAB
     }
     
     private fun setupViews() {

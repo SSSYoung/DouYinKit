@@ -84,9 +84,37 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
     
     /**
+     * 解析视频链接，获取视频信息
+     */
+    fun parseVideo(shareText: String) {
+        viewModelScope.launch {
+            try {
+                // 验证链接
+                if (!LinkParser.isValidDouyinLink(shareText)) {
+                    _errorMessage.value = "请输入有效的抖音分享链接"
+                    _uiState.value = UiState.Error("无效的链接")
+                    return@launch
+                }
+                
+                // 解析视频信息
+                _uiState.value = UiState.Loading("正在解析链接...")
+                val videoInfo = videoParser.parseShareUrl(shareText)
+                _videoInfo.value = videoInfo
+                _uiState.value = UiState.VideoInfoLoaded(videoInfo)
+                
+            } catch (e: Exception) {
+                val errorMsg = e.message ?: "解析失败"
+                Log.e(TAG, "解析视频失败, shareText: $shareText", e)
+                _errorMessage.value = errorMsg
+                _uiState.value = UiState.Error(errorMsg)
+            }
+        }
+    }
+    
+    /**
      * 下载视频
      */
-    private fun downloadVideo(videoInfo: VideoInfo, context: android.content.Context) {
+    fun downloadVideo(videoInfo: VideoInfo, context: android.content.Context) {
         viewModelScope.launch {
             try {
                 val service = downloadService ?: DownloadService(context).also {

@@ -7,4 +7,62 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    
+    <!-- 深色主题背景色 -->
+    <color name="bg_dark_primary">#1A1F2E</color>
+    <color name="bg_dark_secondary">#252B3D</color>
+    <color name="bg_dark_gradient_start">#1A1F2E</color>
+    <color name="bg_dark_gradient_end">#2D1B3D</color>
+    
+    <!-- VIP卡片渐变 -->
+    <color name="vip_gradient_start">#2D3A5F</color>
+    <color name="vip_gradient_mid">#4A3A6F</color>
+    <color name="vip_gradient_end">#5A2A7F</color>
+    
+    <!-- 玻璃拟态效果 -->
+    <color name="glass_bg">#40FFFFFF</color>
+    <color name="glass_bg_dark">#30FFFFFF</color>
+    
+    <!-- 工具卡片背景 -->
+    <color name="tool_card_bg">#2A2F42</color>
+    <color name="tool_card_bg_alpha">#802A2F42</color>
+    
+    <!-- 文本颜色 -->
+    <color name="text_primary_white">#FFFFFF</color>
+    <color name="text_secondary_gray">#B0B0B0</color>
+    <color name="text_tertiary_gray">#808080</color>
+    
+    <!-- 按钮颜色 -->
+    <color name="btn_red">#FF3B5C</color>
+    <color name="btn_red_dark">#CC2D47</color>
+    
+    <!-- 工具图标背景色 -->
+    <color name="icon_bg_purple">#6B46C1</color>
+    <color name="icon_bg_orange">#F97316</color>
+    <color name="icon_bg_pink">#EC4899</color>
+    <color name="icon_bg_green">#10B981</color>
+    <color name="icon_bg_cyan">#06B6D4</color>
+    <color name="icon_bg_purple_pink">#A855F7</color>
+    
+    <!-- Slate 色系 -->
+    <color name="slate_950">#020617</color>
+    <color name="slate_900">#0F172A</color>
+    <color name="slate_800">#1E293B</color>
+    <color name="slate_700">#334155</color>
+    
+    <!-- Cyan 色系 -->
+    <color name="cyan_500">#06B6D4</color>
+    <color name="cyan_400">#22D3EE</color>
+    
+    <!-- Pink 色系 -->
+    <color name="pink_500">#EC4899</color>
+    <color name="pink_400">#F472B6</color>
+    
+    <!-- 表面颜色 -->
+    <color name="surface_dark_alpha">#800F172A</color>
+    
+    <!-- 错误颜色 -->
+    <color name="error">#F44336</color>
+    <color name="error_bg">#1AFF0000</color>
+    <color name="error_border">#33FF0000</color>
 </resources>

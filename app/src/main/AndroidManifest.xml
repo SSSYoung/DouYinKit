@@ -23,7 +23,17 @@
         
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true" />
+        
+        <activity
+            android:name=".VideoDownloadActivity"
+            android:exported="false"
+            android:theme="@style/Theme.DouYinDownloader" />
+        
+        <activity
+            android:name=".ToolsActivity"
+            android:exported="true"
+            android:theme="@style/Theme.DouYinDownloader">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
