@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">抖音下载器</string>
+    <string name="app_title">抖音无水印视频下载</string>
+    <string name="input_hint">请输入抖音分享链接</string>
+    <string name="btn_download">解析并下载</string>
+    <string name="parsing">正在解析链接…</string>
+    <string name="downloading">正在下载视频…</string>
+    <string name="download_success">下载成功！</string>
+    <string name="download_failed">下载失败：%1$s</string>
+    <string name="parse_failed">解析失败：%1$s</string>
+    <string name="invalid_link">请输入有效的抖音分享链接</string>
+    <string name="author_label">作者：%1$s</string>
+    <string name="progress_format">已下载：%1$d%%</string>
+</resources>
