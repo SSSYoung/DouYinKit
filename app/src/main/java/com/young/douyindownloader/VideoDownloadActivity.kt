@@ -166,7 +166,6 @@ class VideoDownloadActivity : AppCompatActivity() {
     private fun observeViewModel() {
         // 观察UI状态
         viewModel.uiState.observe(this) { state ->
-            android.util.Log.d("VideoDownload", "UI状态变化: ${state.javaClass.simpleName}")
             when (state) {
                 is UiState.Idle -> {
                     binding.progressBar.visibility = View.GONE
