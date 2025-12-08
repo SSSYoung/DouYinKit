@@ -51,12 +51,12 @@ class ToolsFragment : Fragment() {
                 iconBg = R.drawable.bg_icon_purple,
                 iconRes = android.R.drawable.ic_media_play
             ),
-            // 占位项
+            // 音频提取
             ToolsActivity.ToolItem(
-                title = "功能待开发",
-                description = "敬请期待",
+                title = "音频提取",
+                description = "抖音视频链接提取音频",
                 iconBg = R.drawable.bg_icon_orange,
-                iconRes = android.R.drawable.ic_dialog_info
+                iconRes = android.R.drawable.ic_media_play
             ),
             ToolsActivity.ToolItem(
                 title = "功能待开发",

@@ -9,6 +9,8 @@
         android:maxSdkVersion="28" />
     <!-- Android 13+ 需要 READ_MEDIA_VIDEO 权限 -->
     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <!-- Android 13+ 需要 READ_MEDIA_AUDIO 权限 -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
 
     <application
         android:usesCleartextTraffic="true"
@@ -27,6 +29,11 @@
         
         <activity
             android:name=".VideoDownloadActivity"
+            android:exported="false"
+            android:theme="@style/Theme.DouYinDownloader" />
+        
+        <activity
+            android:name=".AudioExtractActivity"
             android:exported="false"
             android:theme="@style/Theme.DouYinDownloader" />
         

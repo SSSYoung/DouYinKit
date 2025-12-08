@@ -33,13 +33,19 @@ class ToolsAdapter(private val toolsList: List<ToolsActivity.ToolItem>) :
         holder.ivIconBg.background = ContextCompat.getDrawable(holder.itemView.context, tool.iconBg)
         
         holder.itemView.setOnClickListener {
-            // 点击"视频提取"跳转到 VideoDownloadActivity
-            if (tool.title == "视频提取") {
-                val intent = Intent(holder.itemView.context, VideoDownloadActivity::class.java)
-                holder.itemView.context.startActivity(intent)
-            } else {
-                // 其他功能待开发
-                // TODO: 实现其他工具点击逻辑
+            when (tool.title) {
+                "视频提取" -> {
+                    val intent = Intent(holder.itemView.context, VideoDownloadActivity::class.java)
+                    holder.itemView.context.startActivity(intent)
+                }
+                "音频提取" -> {
+                    val intent = Intent(holder.itemView.context, AudioExtractActivity::class.java)
+                    holder.itemView.context.startActivity(intent)
+                }
+                else -> {
+                    // 其他功能待开发
+                    // TODO: 实现其他工具点击逻辑
+                }
             }
         }
     }

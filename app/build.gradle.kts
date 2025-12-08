@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+    id("kotlin-kapt")
 }
 
 android {
@@ -70,6 +71,17 @@ dependencies {
     
     // Activity
     implementation(libs.activity.ktx)
+    
+    // Fragment
+    implementation(libs.fragment.ktx)
+    
+    // Room
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    
+    // MP4 Parser (用于添加音频封面)
+    implementation(libs.mp4parser)
+    kapt(libs.room.compiler)
     
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

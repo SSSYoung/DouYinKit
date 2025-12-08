@@ -168,53 +168,100 @@ class VideoDownloadActivity : AppCompatActivity() {
         viewModel.uiState.observe(this) { state ->
             when (state) {
                 is UiState.Idle -> {
+                    binding.layoutProgress.visibility = View.GONE
                     binding.progressBar.visibility = View.GONE
                     binding.tvProgress.visibility = View.GONE
                     binding.btnParse.isEnabled = true
                     binding.btnDownload.isEnabled = true
                 }
                 is UiState.Loading -> {
+                    binding.layoutProgress.visibility = View.VISIBLE
                     binding.progressBar.visibility = View.VISIBLE
                     binding.tvProgress.visibility = View.VISIBLE
+                    binding.progressBar.isIndeterminate = true
                     binding.tvProgress.text = state.message
                     binding.btnParse.isEnabled = false
                     binding.btnDownload.isEnabled = false
                     binding.cardVideoInfo.visibility = View.GONE
                 }
                 is UiState.VideoInfoLoaded -> {
+                    binding.layoutProgress.visibility = View.GONE
                     binding.progressBar.visibility = View.GONE
                     binding.tvProgress.visibility = View.GONE
+                    binding.progressBar.isIndeterminate = false
                     binding.cardVideoInfo.visibility = View.VISIBLE
                     binding.btnParse.isEnabled = true
                     binding.btnDownload.isEnabled = true
                     android.util.Log.d("VideoDownload", "视频信息已加载，下载按钮已启用")
                 }
                 is UiState.Downloading -> {
+                    binding.layoutProgress.visibility = View.VISIBLE
                     binding.progressBar.visibility = View.VISIBLE
                     binding.tvProgress.visibility = View.VISIBLE
-                    binding.progressBar.progress = state.progress
-                    binding.tvProgress.text = getString(R.string.progress_format, state.progress)
+                    binding.progressBar.max = 100
+                    
+                    if (state.total > 0) {
+                        // 有总大小，显示进度百分比和文件大小
+                        binding.progressBar.progress = state.progress
+                        binding.progressBar.isIndeterminate = false
+                        
+                        val downloadedSize = formatFileSize(state.downloaded)
+                        val totalSize = formatFileSize(state.total)
+                        binding.tvProgress.text = getString(
+                            R.string.progress_format_with_size,
+                            state.progress,
+                            downloadedSize,
+                            totalSize
+                        )
+                    } else {
+                        // 文件大小未知，显示不确定进度条和已下载大小
+                        binding.progressBar.isIndeterminate = true
+                        val downloadedSize = formatFileSize(state.downloaded)
+                        binding.tvProgress.text = getString(
+                            R.string.progress_format_unknown_size,
+                            downloadedSize
+                        )
+                    }
                     binding.btnParse.isEnabled = false
                     binding.btnDownload.isEnabled = false
                 }
                 is UiState.DownloadComplete -> {
+                    binding.layoutProgress.visibility = View.GONE
                     binding.progressBar.visibility = View.GONE
-                    binding.tvProgress.visibility = View.VISIBLE
-                    binding.tvProgress.text = getString(R.string.download_success)
+                    binding.tvProgress.visibility = View.GONE
                     binding.btnParse.isEnabled = true
                     binding.btnDownload.isEnabled = true
-                    binding.tvStatus.text = "已保存到: ${state.filePath}"
+                    
+                    // 格式化文件大小
+                    val fileSizeStr = if (state.fileSize > 0) {
+                        formatFileSize(state.fileSize)
+                    } else {
+                        "未知大小"
+                    }
+                    binding.tvStatus.text = getString(
+                        R.string.download_success_with_size,
+                        fileSizeStr,
+                        state.filePath
+                    )
                     binding.tvStatus.visibility = View.VISIBLE
                     
+                    // 显示成功 Toast
+                    val successMessage = if (state.fileSize > 0) {
+                        getString(R.string.download_success_toast, fileSizeStr)
+                    } else {
+                        getString(R.string.download_success)
+                    }
                     Toast.makeText(
                         this,
-                        getString(R.string.download_success),
+                        successMessage,
                         Toast.LENGTH_LONG
                     ).show()
                 }
                 is UiState.Error -> {
+                    binding.layoutProgress.visibility = View.GONE
                     binding.progressBar.visibility = View.GONE
                     binding.tvProgress.visibility = View.GONE
+                    binding.progressBar.isIndeterminate = false
                     binding.btnParse.isEnabled = true
                     binding.btnDownload.isEnabled = true
                     android.util.Log.e("VideoDownload", "错误状态: ${state.message}")
@@ -270,5 +317,24 @@ class VideoDownloadActivity : AppCompatActivity() {
                 binding.btnPaste.visibility = if (s?.isNotEmpty() == true) View.GONE else View.VISIBLE
             }
         })
+    }
+    
+    /**
+     * 格式化文件大小
+     */
+    private fun formatFileSize(bytes: Long): String {
+        if (bytes < 0) return "未知"
+        if (bytes == 0L) return "0 B"
+        
+        val kb = 1024.0
+        val mb = kb * 1024
+        val gb = mb * 1024
+        
+        return when {
+            bytes >= gb -> String.format("%.2f GB", bytes / gb)
+            bytes >= mb -> String.format("%.2f MB", bytes / mb)
+            bytes >= kb -> String.format("%.2f KB", bytes / kb)
+            else -> "$bytes B"
+        }
     }
 }

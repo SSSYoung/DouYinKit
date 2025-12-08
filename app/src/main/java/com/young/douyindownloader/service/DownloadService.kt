@@ -61,7 +61,7 @@ class DownloadService(private val context: Context) {
             Log.e(TAG, errorMsg)
             throw Exception("响应体为空")
         }
-        val totalSize = body.contentLength()
+        val totalSize = body.contentLength() // 可能为 -1 如果服务器未提供 Content-Length
         
         // 生成文件名
         val fileName = "${videoInfo.videoId}.mp4"
