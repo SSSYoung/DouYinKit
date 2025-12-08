@@ -17,14 +17,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
 import java.io.FileOutputStream
-import java.io.InputStream
-import com.coremedia.iso.IsoFile
-import com.coremedia.iso.boxes.MovieBox
-import com.coremedia.iso.boxes.UserDataBox
-import com.coremedia.iso.boxes.MetaBox
-import com.coremedia.iso.boxes.apple.AppleItemListBox
-import com.coremedia.iso.boxes.apple.AppleCoverBox
-import com.googlecode.mp4parser.util.Path
 
 /**
  * 音频提取服务
@@ -302,17 +294,6 @@ class AudioExtractService(private val context: Context) {
             
             Log.d(TAG, "音频提取成功: $audioFilePath")
             
-            // 5. 添加封面图片（如果有封面URL）
-            if (videoInfo.coverUrl.isNotEmpty()) {
-                try {
-                    addCoverImageToAudio(audioFilePath, videoInfo.coverUrl)
-                    Log.d(TAG, "封面图片已添加到音频文件")
-                } catch (e: Exception) {
-                    Log.w(TAG, "添加封面图片失败，但不影响音频文件: ${e.message}")
-                    // 封面添加失败不影响音频提取成功
-                }
-            }
-            
             audioFilePath
             
         } catch (e: Exception) {
@@ -321,151 +302,6 @@ class AudioExtractService(private val context: Context) {
         } finally {
             extractor.release()
             muxer?.release()
-        }
-    }
-    
-    /**
-     * 下载封面图片并添加到音频文件
-     * @param audioFilePath 音频文件路径
-     * @param coverUrl 封面图片URL
-     */
-    private suspend fun addCoverImageToAudio(
-        audioFilePath: String,
-        coverUrl: String
-    ) = withContext(Dispatchers.IO) {
-        try {
-            // 1. 下载封面图片到临时文件
-            val tempCoverFile = File(context.cacheDir, "temp_cover_${System.currentTimeMillis()}.jpg")
-            try {
-                val request = Request.Builder()
-                    .url(coverUrl)
-                    .header("User-Agent", userAgent)
-                    .build()
-                
-                val response = client.newCall(request).execute()
-                if (!response.isSuccessful) {
-                    throw Exception("下载封面图片失败: ${response.code}")
-                }
-                
-                val body = response.body ?: throw Exception("封面图片响应体为空")
-                FileOutputStream(tempCoverFile).use { output ->
-                    body.byteStream().use { input ->
-                        input.copyTo(output)
-                    }
-                }
-                
-                // 2. 读取封面图片字节
-                val coverImageBytes = tempCoverFile.readBytes()
-                
-                // 3. 使用 mp4parser 添加封面到音频文件
-                val audioFile = File(audioFilePath)
-                if (!audioFile.exists()) {
-                    throw Exception("音频文件不存在: $audioFilePath")
-                }
-                
-                // 创建临时文件用于写入
-                val tempAudioFile = File(context.cacheDir, "temp_audio_${System.currentTimeMillis()}.m4a")
-                try {
-                    // 复制原文件到临时文件
-                    audioFile.inputStream().use { input ->
-                        tempAudioFile.outputStream().use { output ->
-                            input.copyTo(output)
-                        }
-                    }
-                    
-                    // 使用 IsoFile 打开并修改
-                    val isoFile = IsoFile(tempAudioFile.absolutePath)
-                    
-                    // 获取 MovieBox
-                    val moovBox = Path.getPath(isoFile, "/moov[0]") as? MovieBox
-                        ?: throw Exception("无法找到 MovieBox")
-                    
-                    // 获取或创建 UserDataBox
-                    var udtaBox = Path.getPath(isoFile, "/moov[0]/udta[0]") as? UserDataBox
-                    if (udtaBox == null) {
-                        udtaBox = UserDataBox()
-                        moovBox.addBox(udtaBox)
-                    }
-                    
-                    // 获取或创建 MetaBox
-                    var metaBox = Path.getPath(isoFile, "/moov[0]/udta[0]/meta[0]") as? MetaBox
-                    if (metaBox == null) {
-                        metaBox = MetaBox()
-                        udtaBox.addBox(metaBox)
-                    }
-                    
-                    // 获取或创建 AppleItemListBox（直接位于 MetaBox 下）
-                    var appleItemListBox = metaBox.boxes.firstOrNull { it is AppleItemListBox } as? AppleItemListBox
-                    if (appleItemListBox == null) {
-                        appleItemListBox = AppleItemListBox()
-                        metaBox.addBox(appleItemListBox)
-                    }
-                    
-                    // 移除旧的封面盒子（如果存在）
-                    val existingCoverBoxes = appleItemListBox.boxes.filterIsInstance<AppleCoverBox>()
-                    existingCoverBoxes.forEach { appleItemListBox.boxes.remove(it) }
-                    
-                    // 创建新的封面盒子
-                    val coverBox = AppleCoverBox()
-                    coverBox.data = coverImageBytes
-                    appleItemListBox.addBox(coverBox)
-                    
-                    // 保存修改后的文件
-                    // 注意：mp4parser 需要先关闭 IsoFile，然后复制文件
-                    isoFile.close()
-                    
-                    // 将修改后的临时文件复制回原文件
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        // Android 10+ 需要特殊处理 MediaStore 文件
-                        // 通过 Uri 写入
-                        val projection = arrayOf(MediaStore.Audio.Media._ID)
-                        val selection = "${MediaStore.Audio.Media.DATA} = ?"
-                        val selectionArgs = arrayOf(audioFilePath)
-                        
-                        context.contentResolver.query(
-                            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                            projection,
-                            selection,
-                            selectionArgs,
-                            null
-                        )?.use { cursor ->
-                            if (cursor.moveToFirst()) {
-                                val idIndex = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
-                                val id = cursor.getLong(idIndex)
-                                val uri = android.content.ContentUris.withAppendedId(
-                                    MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                                    id
-                                )
-                                
-                                // 写入修改后的文件
-                                context.contentResolver.openOutputStream(uri, "wt")?.use { output ->
-                                    tempAudioFile.inputStream().use { input ->
-                                        input.copyTo(output)
-                                    }
-                                }
-                            }
-                        }
-                    } else {
-                        // Android 9 及以下直接复制文件
-                        tempAudioFile.copyTo(audioFile, overwrite = true)
-                    }
-                    
-                    Log.d(TAG, "封面图片已成功添加到音频文件")
-                } finally {
-                    // 清理临时文件
-                    if (tempAudioFile.exists()) {
-                        tempAudioFile.delete()
-                    }
-                }
-            } finally {
-                // 清理临时封面文件
-                if (tempCoverFile.exists()) {
-                    tempCoverFile.delete()
-                }
-            }
-        } catch (e: Exception) {
-            Log.e(TAG, "添加封面图片失败: $coverUrl", e)
-            throw e
         }
     }
 }
