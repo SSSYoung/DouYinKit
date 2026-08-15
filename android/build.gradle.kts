@@ -1,5 +1,8 @@
 allprojects {
     repositories {
+        // 阿里云镜像（国内加速）
+        maven { url = uri("https://maven.aliyun.com/repository/google") }
+        maven { url = uri("https://maven.aliyun.com/repository/public") }
         google()
         mavenCentral()
     }

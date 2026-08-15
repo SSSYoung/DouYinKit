@@ -1,0 +1,28 @@
+// 全局镜像注入：所有项目（含插件的buildscript）的仓库请求重定向到阿里云镜像
+def aliyunGoogle = 'https://maven.aliyun.com/repository/google'
+def aliyunPublic = 'https://maven.aliyun.com/repository/public'
+def aliyunGradlePlugin = 'https://maven.aliyun.com/repository/gradle-plugin'
+
+// AGP 9 默认 PREFER_SETTINGS，会禁止项目级仓库；改回 PREFER_PROJECT 允许共存
+settingsEvaluated { settings ->
+    try {
+        settings.dependencyResolutionManagement {
+            repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)
+        }
+    } catch (Exception ignored) {
+    }
+}
+
+allprojects {
+    buildscript {
+        repositories {
+            maven { url aliyunGoogle }
+            maven { url aliyunPublic }
+            maven { url aliyunGradlePlugin }
+        }
+    }
+    repositories {
+        maven { url aliyunGoogle }
+        maven { url aliyunPublic }
+    }
+}

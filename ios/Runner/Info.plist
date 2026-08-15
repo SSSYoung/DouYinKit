@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Douyin Kit Flutter</string>
+	<string>抖音工具箱</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -66,5 +66,10 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- 相册权限：保存下载的视频到相册 -->
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>需要将下载的视频保存到您的相册</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>需要访问相册以保存和展示下载的视频</string>
 </dict>
 </plist>

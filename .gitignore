@@ -31,6 +31,9 @@ migrate_working_dir/
 .pub/
 /build/
 
+# 构建产物
+**/build/
+
 # Symbolication related
 app.*.symbols
 
