@@ -47,12 +47,13 @@ class DownloadUiState {
   }
 }
 
-/// 视频下载控制器：解析 → 下载 → 保存相册 → 写历史
+/// 视频下载控制器：解析 → 用户确认后下载 → 保存相册 → 写历史
 class VideoDownloadController extends AutoDisposeNotifier<DownloadUiState> {
   @override
   DownloadUiState build() => const DownloadUiState();
 
-  Future<void> parseAndDownload(String shareText) async {
+  /// 第一步：仅解析链接，成功后停在 parsed 阶段等待用户确认下载
+  Future<void> parse(String shareText) async {
     if (!LinkParser.isValidDouyinLink(shareText)) {
       state = const DownloadUiState(
         phase: DownloadPhase.error,
@@ -62,7 +63,6 @@ class VideoDownloadController extends AutoDisposeNotifier<DownloadUiState> {
     }
 
     try {
-      // 1. 解析
       state = state.copyWith(
         phase: DownloadPhase.parsing,
         message: '正在解析链接...',
@@ -79,9 +79,6 @@ class VideoDownloadController extends AutoDisposeNotifier<DownloadUiState> {
         videoInfo: videoInfo,
         message: '解析成功',
       );
-
-      // 2. 下载
-      await _download(videoInfo);
     } catch (e) {
       state = state.copyWith(
         phase: DownloadPhase.error,
@@ -90,10 +87,14 @@ class VideoDownloadController extends AutoDisposeNotifier<DownloadUiState> {
     }
   }
 
-  /// 解析完成后重新下载（不重新解析）
-  Future<void> downloadOnly() async {
+  /// 第二步：解析成功后用户点击下载才开始下载（完成后也可重新下载）
+  Future<void> startDownload() async {
     final videoInfo = state.videoInfo;
-    if (videoInfo == null) return;
+    if (videoInfo == null ||
+        (state.phase != DownloadPhase.parsed &&
+            state.phase != DownloadPhase.complete)) {
+      return;
+    }
     try {
       await _download(videoInfo);
     } catch (e) {
@@ -125,7 +126,6 @@ class VideoDownloadController extends AutoDisposeNotifier<DownloadUiState> {
       },
     );
 
-    // 3. 写入历史记录
     final fileSize = File(savedPath).existsSync()
         ? File(savedPath).lengthSync()
         : 0;

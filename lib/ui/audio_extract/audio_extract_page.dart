@@ -45,6 +45,17 @@ class _AudioExtractPageState extends ConsumerState<AudioExtractPage> {
     final busy = state.phase == AudioPhase.parsing ||
         state.phase == AudioPhase.extracting;
 
+    // 两步式流程：先解析，解析成功后才出现提取按钮
+    final parsed =
+        state.phase == AudioPhase.parsed || state.phase == AudioPhase.complete;
+    final buttonText = switch (state.phase) {
+      AudioPhase.parsed => '提取音频',
+      AudioPhase.complete => '重新提取',
+      AudioPhase.parsing => '解析中...',
+      AudioPhase.extracting => '提取中...',
+      _ => '解析视频',
+    };
+
     return GradientScaffold(
       title: '音频提取',
       body: ListView(
@@ -53,14 +64,17 @@ class _AudioExtractPageState extends ConsumerState<AudioExtractPage> {
           LinkInputField(controller: _linkController, enabled: !busy),
           const SizedBox(height: 16),
           PrimaryButton(
-            text: state.phase == AudioPhase.complete ? '重新提取' : '解析并提取音频',
+            text: buttonText,
             loading: busy,
             onPressed: () {
               FocusScope.of(context).unfocus();
               _player.stop();
-              ref
-                  .read(audioExtractProvider.notifier)
-                  .parseAndExtract(_linkController.text.trim());
+              final notifier = ref.read(audioExtractProvider.notifier);
+              if (parsed) {
+                notifier.startExtract();
+              } else {
+                notifier.parse(_linkController.text.trim());
+              }
             },
           ),
           const SizedBox(height: 20),

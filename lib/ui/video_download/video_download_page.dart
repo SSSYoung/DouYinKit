@@ -29,6 +29,17 @@ class _VideoDownloadPageState extends ConsumerState<VideoDownloadPage> {
     final busy = state.phase == DownloadPhase.parsing ||
         state.phase == DownloadPhase.downloading;
 
+    // 两步式流程：先解析，解析成功后才出现下载按钮
+    final parsed = state.phase == DownloadPhase.parsed ||
+        state.phase == DownloadPhase.complete;
+    final buttonText = switch (state.phase) {
+      DownloadPhase.parsed => '下载视频',
+      DownloadPhase.complete => '重新下载',
+      DownloadPhase.parsing => '解析中...',
+      DownloadPhase.downloading => '下载中...',
+      _ => '解析视频',
+    };
+
     return GradientScaffold(
       title: '视频提取',
       body: ListView(
@@ -37,13 +48,16 @@ class _VideoDownloadPageState extends ConsumerState<VideoDownloadPage> {
           LinkInputField(controller: _linkController, enabled: !busy),
           const SizedBox(height: 16),
           PrimaryButton(
-            text: state.phase == DownloadPhase.complete ? '重新下载' : '解析并下载',
+            text: buttonText,
             loading: busy,
             onPressed: () {
               FocusScope.of(context).unfocus();
-              ref
-                  .read(videoDownloadProvider.notifier)
-                  .parseAndDownload(_linkController.text.trim());
+              final notifier = ref.read(videoDownloadProvider.notifier);
+              if (parsed) {
+                notifier.startDownload();
+              } else {
+                notifier.parse(_linkController.text.trim());
+              }
             },
           ),
           const SizedBox(height: 20),

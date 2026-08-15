@@ -47,13 +47,14 @@ class AudioExtractUiState {
   }
 }
 
-/// 音频提取控制器：解析 → 下载视频 → ffmpeg提取音频 → 写历史
+/// 音频提取控制器：解析 → 用户确认后下载视频并提取音频 → 写历史
 class AudioExtractController
     extends AutoDisposeNotifier<AudioExtractUiState> {
   @override
   AudioExtractUiState build() => const AudioExtractUiState();
 
-  Future<void> parseAndExtract(String shareText) async {
+  /// 第一步：仅解析链接，成功后停在 parsed 阶段等待用户确认提取
+  Future<void> parse(String shareText) async {
     if (!LinkParser.isValidDouyinLink(shareText)) {
       state = const AudioExtractUiState(
         phase: AudioPhase.error,
@@ -63,7 +64,6 @@ class AudioExtractController
     }
 
     try {
-      // 1. 解析
       state = state.copyWith(
         phase: AudioPhase.parsing,
         message: '正在解析链接...',
@@ -78,10 +78,25 @@ class AudioExtractController
       state = state.copyWith(
         phase: AudioPhase.parsed,
         videoInfo: videoInfo,
-        message: '解析成功，开始提取音频...',
+        message: '解析成功',
       );
+    } catch (e) {
+      state = state.copyWith(
+        phase: AudioPhase.error,
+        error: e.toString().replaceFirst('Exception: ', ''),
+      );
+    }
+  }
 
-      // 2. 下载+提取
+  /// 第二步：解析成功后用户点击提取才开始下载+提取（完成后也可重新提取）
+  Future<void> startExtract() async {
+    final videoInfo = state.videoInfo;
+    if (videoInfo == null ||
+        (state.phase != AudioPhase.parsed &&
+            state.phase != AudioPhase.complete)) {
+      return;
+    }
+    try {
       await _extract(videoInfo);
     } catch (e) {
       state = state.copyWith(
@@ -112,7 +127,6 @@ class AudioExtractController
       },
     );
 
-    // 3. 写入历史记录
     final fileSize = File(audioPath).existsSync()
         ? File(audioPath).lengthSync()
         : 0;
