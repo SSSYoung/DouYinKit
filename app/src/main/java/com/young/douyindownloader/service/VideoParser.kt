@@ -7,8 +7,12 @@ import com.young.douyindownloader.data.VideoInfo
 import com.young.douyindownloader.util.LinkParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.Cookie
+import okhttp3.CookieJar
+import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.util.concurrent.ConcurrentHashMap
 import java.util.regex.Pattern
 
 /**
@@ -21,7 +25,26 @@ class VideoParser {
         private const val TAG = "DouYinParser"
     }
     
+    // 内存Cookie罐：抖音要求携带ttwid Cookie，分享页SSR才会注入videoInfoRes
+    private val cookieStore = ConcurrentHashMap<String, MutableList<Cookie>>()
+    
+    private val cookieJar = object : CookieJar {
+        override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
+            cookieStore.getOrPut(url.host) { mutableListOf() }.apply {
+                cookies.forEach { newCookie ->
+                    removeAll { it.name == newCookie.name }
+                    add(newCookie)
+                }
+            }
+        }
+        
+        override fun loadForRequest(url: HttpUrl): List<Cookie> {
+            return cookieStore[url.host] ?: emptyList()
+        }
+    }
+    
     private val client = OkHttpClient.Builder()
+        .cookieJar(cookieJar)
         .followRedirects(true)
         .followSslRedirects(true)
         .build()
@@ -73,60 +96,112 @@ class VideoParser {
             
             Log.d(TAG, "提取到视频ID: $videoId")
             
-            // 3. 访问 iesdouyin.com 获取视频页面
+            // 3. 访问 iesdouyin.com 获取视频页面（需要先持有ttwid Cookie）
             val videoPageUrl = "https://www.iesdouyin.com/share/video/$videoId"
-            val pageRequest = Request.Builder()
-                .url(videoPageUrl)
-                .header("User-Agent", userAgent)
-                .build()
-            
-            val pageResponse = try {
-                client.newCall(pageRequest).execute()
-            } catch (e: Exception) {
-                val errorMsg = "访问视频页面失败, videoPageUrl: $videoPageUrl"
-                Log.e(TAG, errorMsg, e)
-                throw Exception("访问视频页面失败: ${e.message}")
-            }
-            
-            if (!pageResponse.isSuccessful) {
-                val errorMsg = "获取视频页面失败: HTTP ${pageResponse.code}, videoPageUrl: $videoPageUrl"
-                Log.e(TAG, errorMsg)
-                throw Exception("获取视频页面失败: ${pageResponse.code}")
-            }
-            
-            val html = pageResponse.body?.string()
-                ?: run {
-                    val errorMsg = "视频页面内容为空, videoId: $videoId"
-                    Log.e(TAG, errorMsg)
-                    throw Exception("视频页面内容为空")
-                }
+            ensureTtwidCookie()
+            var html = fetchVideoPage(videoPageUrl)
             
             // 4. 使用正则表达式提取 window._ROUTER_DATA 中的JSON数据
-            val routerDataJson = extractRouterData(html)
-                ?: run {
-                    val errorMsg = "从HTML中解析视频信息失败, videoId: $videoId, htmlLength: ${html.length}"
-                    Log.e(TAG, errorMsg)
-                    throw Exception("从HTML中解析视频信息失败")
-                }
+            var routerDataJson = extractRouterData(html)
+            var videoInfo: VideoInfo? = tryParseVideoInfo(routerDataJson, videoId)
             
-            Log.d(TAG, "成功提取ROUTER_DATA, videoId: $videoId")
-            
-            // 5. 解析JSON获取视频信息
-            val jsonObject = try {
-                gson.fromJson(routerDataJson, JsonObject::class.java)
-            } catch (e: Exception) {
-                val errorMsg = "解析JSON失败, videoId: $videoId"
-                Log.e(TAG, errorMsg, e)
-                throw Exception("解析JSON失败: ${e.message}")
+            // 5. videoInfoRes为空说明ttwid失效，清除Cookie重新预热后重试一次
+            if (videoInfo == null) {
+                Log.w(TAG, "videoInfoRes为空，重新获取ttwid后重试, videoId: $videoId")
+                cookieStore.clear()
+                ensureTtwidCookie()
+                html = fetchVideoPage(videoPageUrl)
+                routerDataJson = extractRouterData(html)
+                    ?: run {
+                        val errorMsg = "从HTML中解析视频信息失败, videoId: $videoId, htmlLength: ${html.length}"
+                        Log.e(TAG, errorMsg)
+                        throw Exception("从HTML中解析视频信息失败")
+                    }
+                videoInfo = tryParseVideoInfo(routerDataJson, videoId)
+                    ?: throw Exception("获取视频信息失败（抖音页面结构可能已更新）")
             }
             
-            val videoInfo = extractVideoInfoFromJson(jsonObject, videoId)
             Log.d(TAG, "解析成功, videoId: $videoId, title: ${videoInfo.title}")
             
             videoInfo
         } catch (e: Exception) {
             Log.e(TAG, "解析分享链接失败, shareText: $shareText", e)
             throw e
+        }
+    }
+    
+    /**
+     * 预热获取ttwid Cookie（访问iesdouyin首页，服务端会通过Set-Cookie下发ttwid）
+     */
+    private fun ensureTtwidCookie() {
+        val hasTtwid = cookieStore["www.iesdouyin.com"]?.any { it.name == "ttwid" } == true
+        if (hasTtwid) return
+        
+        val warmupRequest = Request.Builder()
+            .url("https://www.iesdouyin.com/")
+            .header("User-Agent", userAgent)
+            .build()
+        try {
+            client.newCall(warmupRequest).execute().use { response ->
+                Log.d(TAG, "ttwid预热完成, code: ${response.code}")
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "ttwid预热失败: ${e.message}")
+        }
+    }
+    
+    /**
+     * 请求视频分享页HTML
+     */
+    private fun fetchVideoPage(videoPageUrl: String): String {
+        val pageRequest = Request.Builder()
+            .url(videoPageUrl)
+            .header("User-Agent", userAgent)
+            .build()
+        
+        val pageResponse = try {
+            client.newCall(pageRequest).execute()
+        } catch (e: Exception) {
+            val errorMsg = "访问视频页面失败, videoPageUrl: $videoPageUrl"
+            Log.e(TAG, errorMsg, e)
+            throw Exception("访问视频页面失败: ${e.message}")
+        }
+        
+        pageResponse.use { response ->
+            if (!response.isSuccessful) {
+                val errorMsg = "获取视频页面失败: HTTP ${response.code}, videoPageUrl: $videoPageUrl"
+                Log.e(TAG, errorMsg)
+                throw Exception("获取视频页面失败: ${response.code}")
+            }
+            
+            return response.body?.string()
+                ?: run {
+                    val errorMsg = "视频页面内容为空"
+                    Log.e(TAG, errorMsg)
+                    throw Exception("视频页面内容为空")
+                }
+        }
+    }
+    
+    /**
+     * 尝试解析视频信息，结构不匹配时返回null（而不是抛异常），便于重试
+     */
+    private fun tryParseVideoInfo(routerDataJson: String?, videoId: String): VideoInfo? {
+        if (routerDataJson == null) return null
+        
+        val jsonObject = try {
+            gson.fromJson(routerDataJson, JsonObject::class.java)
+        } catch (e: Exception) {
+            Log.w(TAG, "解析ROUTER_DATA JSON失败, videoId: $videoId", e)
+            return null
+        }
+        
+        Log.d(TAG, "成功提取ROUTER_DATA, videoId: $videoId")
+        return try {
+            extractVideoInfoFromJson(jsonObject, videoId)
+        } catch (e: Exception) {
+            Log.w(TAG, "提取视频信息失败, videoId: $videoId, ${e.message}")
+            null
         }
     }
     
@@ -176,17 +251,19 @@ class VideoParser {
         val videoInfoRes = when {
             loaderData.has(videoPageKey) -> {
                 loaderData.getAsJsonObject(videoPageKey)
-                    .getAsJsonObject("videoInfoRes")
+                    ?.getAsJsonObject("videoInfoRes")
             }
             loaderData.has(notePageKey) -> {
                 loaderData.getAsJsonObject(notePageKey)
-                    .getAsJsonObject("videoInfoRes")
+                    ?.getAsJsonObject("videoInfoRes")
             }
-            else -> {
-                val errorMsg = "无法从JSON中解析视频或图集信息, videoId: $videoId"
-                Log.e(TAG, errorMsg)
-                throw Exception("无法从JSON中解析视频或图集信息")
-            }
+            else -> null
+        }
+        
+        if (videoInfoRes == null) {
+            val errorMsg = "videoInfoRes为空（ttwid Cookie缺失或已失效）, videoId: $videoId"
+            Log.e(TAG, errorMsg)
+            throw Exception("videoInfoRes为空")
         }
         
         val itemList = videoInfoRes.getAsJsonArray("item_list")
