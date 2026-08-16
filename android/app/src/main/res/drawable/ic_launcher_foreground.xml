@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    
+    <!-- Content Group (centered at 54, 54) -->
+    <group
+        android:translateX="54"
+        android:translateY="54">
+        
+        <!-- Layer 1: Cyan Glitch (Offset Top-Left: -3, -3) -->
+        <group
+            android:translateX="-3"
+            android:translateY="-3">
+            <path
+                android:fillColor="#25F4EE"
+                android:fillAlpha="0.9"
+                android:pathData="M-8,-24 L8,-24 L8,4 L22,4 L0,28 L-22,4 L-8,4 Z" />
+        </group>
+        
+        <!-- Layer 2: Pink Glitch (Offset Bottom-Right: 3, 3) -->
+        <group
+            android:translateX="3"
+            android:translateY="3">
+            <path
+                android:fillColor="#FE2C55"
+                android:fillAlpha="0.9"
+                android:pathData="M-8,-24 L8,-24 L8,4 L22,4 L0,28 L-22,4 L-8,4 Z" />
+        </group>
+        
+        <!-- Layer 3: Main White Body (Center) -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M-8,-24 L8,-24 L8,4 L22,4 L0,28 L-22,4 L-8,4 Z" />
+        
+    </group>
+</vector>
