@@ -54,10 +54,11 @@ class VideoDownloadController extends AutoDisposeNotifier<DownloadUiState> {
 
   /// 第一步：仅解析链接，成功后停在 parsed 阶段等待用户确认下载
   Future<void> parse(String shareText) async {
-    if (!LinkParser.isValidDouyinLink(shareText)) {
+    if (!LinkParser.isValidDouyinLink(shareText) &&
+        !LinkParser.isInstagramLink(shareText)) {
       state = const DownloadUiState(
         phase: DownloadPhase.error,
-        error: '请输入有效的抖音分享链接',
+        error: '请输入有效的抖音/Instagram分享链接',
       );
       return;
     }
@@ -71,8 +72,9 @@ class VideoDownloadController extends AutoDisposeNotifier<DownloadUiState> {
         filePath: '',
       );
 
-      final parser = ref.read(videoParserProvider);
-      final videoInfo = await parser.parseShareUrl(shareText);
+      final videoInfo = LinkParser.isInstagramLink(shareText)
+          ? await ref.read(instagramParserProvider).parse(shareText)
+          : await ref.read(videoParserProvider).parseShareUrl(shareText);
 
       state = state.copyWith(
         phase: DownloadPhase.parsed,

@@ -40,7 +40,7 @@ class ToolsPage extends StatelessWidget {
         // 工具列表
         _ToolCard(
           title: '视频提取',
-          description: '抖音视频链接去水印下载',
+          description: '抖音/Instagram视频去水印下载',
           iconColor: AppColors.iconPurple,
           icon: Icons.play_arrow_rounded,
           onTap: () => Navigator.of(context).push(MaterialPageRoute(
@@ -50,7 +50,7 @@ class ToolsPage extends StatelessWidget {
         const SizedBox(height: 12),
         _ToolCard(
           title: '音频提取',
-          description: '抖音视频链接提取音频',
+          description: '抖音/Instagram视频提取音频',
           iconColor: AppColors.iconOrange,
           icon: Icons.music_note_rounded,
           onTap: () => Navigator.of(context).push(MaterialPageRoute(

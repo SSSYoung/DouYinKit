@@ -15,7 +15,7 @@ class LinkInputField extends StatelessWidget {
     super.key,
     required this.controller,
     this.enabled = true,
-    this.hintText = '粘贴抖音分享链接...',
+    this.hintText = '粘贴抖音/Instagram分享链接...',
   });
 
   @override

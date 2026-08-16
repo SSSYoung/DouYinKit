@@ -37,4 +37,33 @@ void main() {
       expect(LinkParser.isValidDouyinLink('随便一段文字'), isFalse);
     });
   });
+
+  group('Instagram链接', () {
+    test('isInstagramLink 识别 reel 链接', () {
+      expect(
+          LinkParser.isInstagramLink(
+              'https://www.instagram.com/reel/DbwHwkES-Bl/?igsh=c3F0Y3Z5dnBoZDRs'),
+          isTrue);
+    });
+
+    test('isInstagramLink 拒绝抖音链接', () {
+      expect(LinkParser.isInstagramLink('https://v.douyin.com/abc/'), isFalse);
+    });
+
+    test('extractInstagramShortcode 提取 reel shortcode', () {
+      expect(
+          LinkParser.extractInstagramShortcode(
+              'https://www.instagram.com/reel/DbwHwkES-Bl/?igsh=x'),
+          'DbwHwkES-Bl');
+    });
+
+    test('extractInstagramShortcode 支持 p/tv 路径', () {
+      expect(LinkParser.extractInstagramShortcode(
+              'https://www.instagram.com/p/AbCd123_-x/'),
+          'AbCd123_-x');
+      expect(LinkParser.extractInstagramShortcode(
+              'https://www.instagram.com/tv/XyZ_9/'),
+          'XyZ_9');
+    });
+  });
 }
