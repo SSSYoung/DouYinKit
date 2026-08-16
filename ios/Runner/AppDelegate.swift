@@ -17,7 +17,7 @@ import UIKit
     // 音频提取通道：使用 AVAssetExportSession 从视频中导出音轨
     let channel = FlutterMethodChannel(
       name: "com.young.douyinkit/audio_extract",
-      binaryMessenger: engineBridge.binaryMessenger
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
     )
     channel.setMethodCallHandler { call, result in
       guard call.method == "extractAudio" else {
